@@ -11,6 +11,7 @@ const ALLOWED_ORIGINS = ['https://rogerweb.com.br', 'https://www.rogerweb.com.br
 const LOCAL_ORIGIN = /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
 const MIN_FILL_MS = 3000;
 const MAX_FILL_MS = 2 * 60 * 60 * 1000;
+const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 const DISPOSABLE = ['mailinator.com', 'yopmail.com', 'guerrillamail.com', '10minutemail.com', 'tempmail.com', 'trashmail.com'];
 
 const json = (status: number, body: unknown) =>
@@ -82,9 +83,12 @@ export async function handleLead(request: Request, env: Env, kind: Kind): Promis
   if (clean(data.website, 200)) return json(200, { ok: true, leadId: null });
 
   // 2. Tempo de preenchimento
+  // O relógio do visitante pode estar alguns segundos à frente do servidor.
+  // Nesse caso `elapsed` fica negativo e não deve ser tratado como envio rápido.
   const ts = Number(data.ts);
   const elapsed = Date.now() - ts;
-  if (!ts || elapsed < MIN_FILL_MS || elapsed > MAX_FILL_MS) {
+  const tooFast = elapsed >= 0 && elapsed < MIN_FILL_MS;
+  if (!Number.isFinite(ts) || ts <= 0 || tooFast || elapsed > MAX_FILL_MS || elapsed < -MAX_CLOCK_SKEW_MS) {
     return json(400, { ok: false, error: 'timing' });
   }
 
