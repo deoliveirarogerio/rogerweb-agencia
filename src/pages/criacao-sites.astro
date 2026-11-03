@@ -89,12 +89,5 @@ const jsonLd = {
 
   <Fragment slot="head">
     <meta name="robots" content="index, follow" />
-    <script is:inline>
-      document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('a[href*="wa.me"]').forEach(a =>
-          a.addEventListener('click', () => window.dataLayer?.push({ event: 'whatsapp_click', page: location.pathname }))
-        );
-      });
-    </script>
   </Fragment>
 </BaseLayout>

@@ -59,6 +59,17 @@
   const essentialBtn = document.getElementById('cookie-essential');
   const closeBtn = document.getElementById('cookie-close');
 
+  function updateGoogleConsent(value: ConsentValue) {
+    const state = value === 'accepted' ? 'granted' : 'denied';
+    const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+    gtag?.('consent', 'update', {
+      ad_storage: state,
+      ad_user_data: state,
+      ad_personalization: state,
+      analytics_storage: state,
+    });
+  }
+
   function setConsent(value: ConsentValue) {
     try {
       const record = {
@@ -69,6 +80,7 @@
     } catch {
       // localStorage indisponível (ex.: modo anônimo) - segue silenciosamente
     }
+    updateGoogleConsent(value);
     banner?.classList.add('hidden');
   }
 

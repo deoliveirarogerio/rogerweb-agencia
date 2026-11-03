@@ -160,8 +160,7 @@ const showService = kind === 'contato';
     form.addEventListener('input', () => {
       if (started) return;
       started = true;
-      window.dataLayer?.push({
-        event: 'form_start',
+      window.rogerwebTrack?.('form_start', {
         form_id: kind,
         nicho: form.dataset.nicho || '',
       });
@@ -181,8 +180,7 @@ const showService = kind === 'contato';
         const out = await res.json().catch(() => ({ ok: false }));
         if (res.ok && out.ok) {
           if (out.leadId) {
-            window.dataLayer?.push({
-              event: 'generate_lead',
+            window.rogerwebTrack?.('generate_lead', {
               form_id: kind,
               nicho: form.dataset.nicho || '',
               lead_id: out.leadId,
@@ -210,8 +208,7 @@ const showService = kind === 'contato';
               : 'Não foi possível enviar. Confira os campos ou fale com a gente pelo WhatsApp.';
           window.showToast(errorMsg, 'error');
           status.textContent = errorMsg;
-          window.dataLayer?.push({
-            event: 'form_error',
+          window.rogerwebTrack?.('form_error', {
             form_id: kind,
             error: out.error || String(res.status),
           });
