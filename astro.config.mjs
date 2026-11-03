@@ -11,5 +11,15 @@ export default defineConfig({
     plugins: [tailwindcss()]
   },
 
-  adapter: cloudflare()
+  adapter: cloudflare({
+    mode: 'hybrid',
+    imageService: 'passthrough',
+  }),
+
+  // As rotas POST (/api/contato e /api/contato/orcamento) validam Origin e
+  // Turnstile no próprio handler. O check global do Astro responde 403 antes
+  // de consumir o body, o que derruba a conexão do Worker.
+  security: {
+    checkOrigin: false,
+  },
 });

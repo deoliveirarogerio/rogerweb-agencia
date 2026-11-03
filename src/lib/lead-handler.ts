@@ -8,6 +8,7 @@ type Env = {
 type Kind = 'contato' | 'orcamento';
 
 const ALLOWED_ORIGINS = ['https://rogerweb.com.br', 'https://www.rogerweb.com.br'];
+const LOCAL_ORIGIN = /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
 const MIN_FILL_MS = 3000;
 const MAX_FILL_MS = 2 * 60 * 60 * 1000;
 const DISPOSABLE = ['mailinator.com', 'yopmail.com', 'guerrillamail.com', '10minutemail.com', 'tempmail.com', 'trashmail.com'];
@@ -34,6 +35,16 @@ const cleanMultiline = (v: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
+// Em Workers, devolver uma Response sem consumir/cancelar o body da requisição
+// faz o runtime tentar ler o stream depois do envio e derrubar a conexão.
+async function discardBody(request: Request): Promise<void> {
+  try {
+    if (request.body) await request.arrayBuffer();
+  } catch {
+    // body já consumido ou indisponível
+  }
+}
+
 function looksLikeSpam(text: string): boolean {
   const links = (text.match(/https?:\/\/|www\./gi) || []).length;
   if (links > 1) return true;
@@ -43,17 +54,29 @@ function looksLikeSpam(text: string): boolean {
 }
 
 export async function handleLead(request: Request, env: Env, kind: Kind): Promise<Response> {
-  if (request.method !== 'POST') return json(405, { ok: false, error: 'method' });
+  if (request.method !== 'POST') {
+    await discardBody(request);
+    return json(405, { ok: false, error: 'method' });
+  }
 
   const origin = request.headers.get('Origin') || '';
-  if (!ALLOWED_ORIGINS.includes(origin) && !origin.startsWith('http://localhost')) {
+  if (!ALLOWED_ORIGINS.includes(origin) && !LOCAL_ORIGIN.test(origin)) {
+    await discardBody(request);
     return json(403, { ok: false, error: 'origin' });
   }
 
   const ct = request.headers.get('content-type') || '';
-  const data: Record<string, unknown> = ct.includes('application/json')
-    ? await request.json().catch(() => ({}))
-    : Object.fromEntries(await request.formData());
+  let data: Record<string, unknown>;
+  try {
+    if (ct.includes('application/json')) {
+      const parsed: unknown = await request.json();
+      data = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+    } else {
+      data = Object.fromEntries(await request.formData());
+    }
+  } catch {
+    return json(400, { ok: false, error: 'payload' });
+  }
 
   // 1. Honeypot
   if (clean(data.website, 200)) return json(200, { ok: true, leadId: null });
@@ -80,7 +103,10 @@ export async function handleLead(request: Request, env: Env, kind: Kind): Promis
     .then((r) => r.json() as Promise<{ success: boolean; hostname?: string; action?: string }>)
     .catch(() => ({ success: false }));
 
-  if (!verify.success || (verify.hostname && !verify.hostname.endsWith('rogerweb.com.br') && verify.hostname !== 'localhost')) {
+  const TURNSTILE_HOSTS = ['rogerweb.com.br', 'www.rogerweb.com.br', 'localhost', '127.0.0.1'];
+  const hostnameOk = !verify.hostname || TURNSTILE_HOSTS.includes(verify.hostname);
+  const actionOk = !verify.action || verify.action === 'lead';
+  if (!verify.success || !hostnameOk || !actionOk) {
     return json(403, { ok: false, error: 'captcha' });
   }
 
