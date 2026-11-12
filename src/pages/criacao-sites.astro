@@ -82,7 +82,23 @@ const jsonLd = {
   <Testimonials />
   <Investimento />
   <Faq />
-  <LeadForm kind="orcamento" />
+  <section id="orcamento" data-analytics-source="criacao_sites_form" class="py-14 sm:py-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-b from-primary-500/5 to-transparent"></div>
+    <div class="max-w-2xl mx-auto relative">
+      <div class="text-center mb-10 sm:mb-12">
+        <h2 class="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
+          Vamos tirar seu site do papel?
+        </h2>
+        <p class="text-lg sm:text-xl text-gray-300">
+          Preencha o formulário e receba um orçamento gratuito, sem compromisso.
+        </p>
+      </div>
+
+      <div class="bg-dark-800/50 backdrop-blur-sm border border-primary-500/20 rounded-2xl p-6 sm:p-8">
+        <LeadForm kind="orcamento" />
+      </div>
+    </div>
+  </section>
 
   <Footer />
   <WhatsAppFloat />
