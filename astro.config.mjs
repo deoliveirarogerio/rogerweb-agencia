@@ -8,7 +8,15 @@ import cloudflare from '@astrojs/cloudflare';
 // https://astro.build/config
 export default defineConfig({
   vite: {
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss()],
+    // Pré-otimiza o serviço de imagem "passthrough" no worker de dev.
+    // Sem isso o Vite descobre a dependência tarde, recarrega e o worker
+    // da Cloudflare quebra com "file does not exist ... deps_ssr".
+    ssr: {
+      optimizeDeps: {
+        include: ['astro/assets/services/noop', 'astro/logger/console'],
+      },
+    },
   },
 
   adapter: cloudflare({
